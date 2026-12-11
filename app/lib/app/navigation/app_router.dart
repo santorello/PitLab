@@ -308,8 +308,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/manager',
             name: 'manager',
-            redirect: (context, state) => requireTrackManager(state),
-            builder: (context, state) => const ManagerScreen(),
+            // Gestione serve anche ai negozianti: prima li rimandava in home.
+            redirect: (context, state) =>
+                canManageShops ? requireShopManager(state) : requireTrackManager(state),
+            builder: (context, state) => ManagerScreen(
+              initialTrackId: state.uri.queryParameters['track'],
+            ),
           ),
           GoRoute(
             path: '/manager/tracks/new',

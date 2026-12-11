@@ -545,7 +545,7 @@ class AdminRepository {
   Future<List<AdminApprovalRecord>> fetchPendingTrackSubmissions() async {
     final response = await _client
         .from('tracks')
-        .select('id, slug, name, city, short_description, organization_name, submitted_by, created_at')
+        .select('id, slug, name, city, short_description, organization_name, submitted_by, created_at, submitter:profiles!tracks_submitted_by_fkey(display_name)')
         .eq('approval_status', 'pending')
         .order('created_at', ascending: false);
 
@@ -558,7 +558,7 @@ class AdminRepository {
           final city = row['city'] as String? ?? '';
           final shortDesc = row['short_description'] as String? ?? '';
           final orgName = row['organization_name'] as String? ?? '';
-          final submittedBy = row['submitted_by'] as String? ?? '';
+          final submittedBy = _submitterName(row);
           final createdAt = row['created_at'] as String?;
           return AdminApprovalRecord(
             id: 'track-$id',
@@ -605,7 +605,8 @@ class AdminRepository {
     final response = await _client
         .from('shops')
         .select(
-          'id, slug, name, subtitle, organization_name, city, submitted_by, updated_at',
+          'id, slug, name, subtitle, organization_name, city, submitted_by, updated_at, '
+          'submitter:profiles!shops_submitted_by_fkey(display_name)',
         )
         .eq('approval_status', 'pending')
         .order('updated_at', ascending: false);
@@ -613,7 +614,7 @@ class AdminRepository {
     return (response as List<dynamic>)
         .whereType<Map<String, dynamic>>()
         .map((row) {
-          final submittedBy = row['submitted_by'] as String? ?? '';
+          final submittedBy = _submitterName(row);
           final organizationName = row['organization_name'] as String? ?? '';
           return AdminApprovalRecord(
             id: 'shop-${row['id'] as String? ?? ''}',
@@ -636,7 +637,8 @@ class AdminRepository {
   Future<void> updateShopApproval(String shopId, String status) async {
     await _client
         .from('shops')
-        .update({'approval_status': status})
+        // Come per le piste: approvato = visibile, altrimenti nascosto.
+        .update({'approval_status': status, 'is_public': status == 'approved'})
         .eq('id', shopId);
   }
 
@@ -867,6 +869,13 @@ final adminApprovalQueueProvider = FutureProvider<List<AdminApprovalRecord>>((re
     ..sort((a, b) =>
         (b.submittedAt ?? epoch).compareTo(a.submittedAt ?? epoch));
 });
+
+/// Nome di chi ha inviato la scheda; l'ID solo se il profilo non ha nome.
+String _submitterName(Map<String, dynamic> row) {
+  final submitter = row['submitter'];
+  final name = submitter is Map ? '${submitter['display_name'] ?? ''}'.trim() : '';
+  return name.isNotEmpty ? name : row['submitted_by'] as String? ?? '';
+}
 
 String _submittedAtLabelFromIso(String? isoDate) {
   if (isoDate == null || isoDate.isEmpty) return 'in attesa';

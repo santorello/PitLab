@@ -23,7 +23,7 @@ class ActivityFeedItem {
   final String? actorSlug;
   final String actorCity;
 
-  /// 'track_status' | 'track_event' | 'community_event' | 'new_spot'
+  /// 'track_status' | 'track_event' | 'track_photos' | 'community_event' | 'new_spot'
   final String eventType;
 
   // Titoli composti dalla vista activity_feed in italiano: tradotti alla lettura.
@@ -50,6 +50,13 @@ class ActivityFeedItem {
 
     return null;
   }
+
+  /// track_photos: percorsi nel bucket `media` (al massimo 4) e totale foto.
+  List<String> get imagePaths => [
+        for (final p in (payload['image_paths'] as List<dynamic>? ?? const []))
+          if (p is String && p.isNotEmpty) p,
+      ];
+  int get photoCount => (payload['photo_count'] as num?)?.toInt() ?? 0;
 
   DateTime? get eventDate {
     for (final key in const ['starts_at', 'start_at']) {

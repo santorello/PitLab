@@ -40,11 +40,18 @@ class SupabaseTracksRepository implements TracksRepository {
             is_community,
             track_status_current(status, message),
             track_services(is_available, service_types(label_it, label_en)),
-            track_category_links(track_categories(key))
+            track_category_links(track_categories(key)),
+            track_media(count),
+            first_photo:track_media(storage_path)
           ''')
           .eq('is_public', true)
           .eq('approval_status', 'approved')
-          .order('name'),
+          // Prima foto della galleria: ripiego per le card senza copertina.
+          .eq('first_photo.media_type', 'gallery')
+          .order('name')
+          .order('sort_order', referencedTable: 'first_photo', ascending: true)
+          .order('created_at', referencedTable: 'first_photo', ascending: true)
+          .limit(1, referencedTable: 'first_photo'),
     );
 
     return (response as List<dynamic>)

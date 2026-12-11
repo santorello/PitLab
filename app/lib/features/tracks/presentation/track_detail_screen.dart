@@ -10,6 +10,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/widgets/content_scaffold.dart';
+import '../../../shared/media/image_cdn.dart';
 import '../../../shared/models/track_arrival_summary.dart';
 import '../../../shared/models/track_detail.dart';
 import '../../../shared/models/track_weather_day.dart';
@@ -743,6 +744,13 @@ class _TrackDetailScreenState extends ConsumerState<TrackDetailScreen> {
                   Text(
                     l10n.arrivalSheetBody(trackName),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.steel,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tr('Il gestore della pista vedrà il tuo nome; gli altri piloti solo il numero di arrivi.'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.steel,
                     ),
                   ),
@@ -1903,7 +1911,52 @@ class _TrackPhotosCard extends StatelessWidget {
             ),
             SizedBox(height: isPhone ? AppSpacing.md : AppSpacing.lg),
             LayoutBuilder(builder: (context, constraints) {
+              void open(int i) =>
+                  openFullscreenGallery(context, images, initialIndex: i);
               const spacing = 8.0;
+              // Da 5 foto in su: mosaico (una grande + quattro piccole, l'ultima
+              // con "+N"). Sotto le 5 la griglia di miniature basta.
+              if (images.length >= 5) {
+                final bigW = (constraints.maxWidth - spacing) / 2;
+                final bigH = bigW * 0.75;
+                final smallW = (bigW - spacing) / 2;
+                final smallH = (bigH - spacing) / 2;
+                final extra = images.length - 5;
+                Widget small(int i) => _PhotoTile(
+                      source: images[i],
+                      width: smallW,
+                      height: smallH,
+                      overlayLabel: extra > 0 && i == 4 ? '+$extra' : null,
+                      onTap: () => open(i),
+                    );
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _PhotoTile(
+                      source: images[0],
+                      width: bigW,
+                      height: bigH,
+                      onTap: () => open(0),
+                    ),
+                    const SizedBox(width: spacing),
+                    Column(
+                      children: [
+                        Row(children: [
+                          small(1),
+                          const SizedBox(width: spacing),
+                          small(2),
+                        ]),
+                        const SizedBox(height: spacing),
+                        Row(children: [
+                          small(3),
+                          const SizedBox(width: spacing),
+                          small(4),
+                        ]),
+                      ],
+                    ),
+                  ],
+                );
+              }
               const minTile = 96.0;
               final columns = ((constraints.maxWidth + spacing) /
                       (minTile + spacing))
@@ -1918,12 +1971,9 @@ class _TrackPhotosCard extends StatelessWidget {
                   for (var i = 0; i < images.length; i++)
                     _PhotoTile(
                       source: images[i],
-                      size: tile,
-                      onTap: () => openFullscreenGallery(
-                        context,
-                        images,
-                        initialIndex: i,
-                      ),
+                      width: tile,
+                      height: tile,
+                      onTap: () => open(i),
                     ),
                 ],
               );
@@ -1938,13 +1988,19 @@ class _TrackPhotosCard extends StatelessWidget {
 class _PhotoTile extends StatefulWidget {
   const _PhotoTile({
     required this.source,
-    required this.size,
+    required this.width,
+    required this.height,
     required this.onTap,
+    this.overlayLabel,
   });
 
   final String source;
-  final double size;
+  final double width;
+  final double height;
   final VoidCallback onTap;
+
+  /// Es. "+5" sull'ultima miniatura del mosaico.
+  final String? overlayLabel;
 
   @override
   State<_PhotoTile> createState() => _PhotoTileState();
@@ -1962,8 +2018,8 @@ class _PhotoTileState extends State<_PhotoTile> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: Container(
-          width: widget.size,
-          height: widget.size,
+          width: widget.width,
+          height: widget.height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.borderSubtle),
@@ -1975,15 +2031,35 @@ class _PhotoTileState extends State<_PhotoTile> {
             scale: _hover ? 1.06 : 1,
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            child: AdaptiveImage(
-              source: widget.source,
-              fit: BoxFit.cover,
-              width: widget.size,
-              height: widget.size,
-              fallback: const Icon(
-                Icons.broken_image_outlined,
-                color: AppColors.steel,
-              ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AdaptiveImage(
+                  source: widget.source,
+                  fit: BoxFit.cover,
+                  width: widget.width,
+                  height: widget.height,
+                  // Miniatura dal CDN; la foto intera solo a tutto schermo.
+                  thumbWidth: coverWidth(widget.width, widget.height),
+                  fallback: const Icon(
+                    Icons.broken_image_outlined,
+                    color: AppColors.steel,
+                  ),
+                ),
+                if (widget.overlayLabel != null)
+                  ColoredBox(
+                    color: const Color(0x990F172A),
+                    child: Center(
+                      child: Text(
+                        widget.overlayLabel!,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

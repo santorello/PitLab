@@ -29,6 +29,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/widgets/content_scaffold.dart';
 import '../../../shared/models/track_list_item.dart';
 import '../../../shared/models/track_arrival_summary.dart';
+import '../../../shared/media/image_cdn.dart';
 import '../../../shared/widgets/adaptive_image.dart';
 import '../../../shared/widgets/card_stat_row.dart';
 import '../../../shared/widgets/place_card.dart';
@@ -207,6 +208,7 @@ class _TracksHomeScreenState extends ConsumerState<TracksHomeScreen> {
                               serviceLabels: track.serviceLabels,
                               categoryKeys: track.categoryKeys,
                               imageUrl: track.imageUrl,
+                              photoCount: track.photoCount,
                               isCommunity: track.isCommunity,
                               note: track.statusMessage.isNotEmpty
                                   ? track.statusMessage
@@ -633,6 +635,7 @@ class _TrackCardV3 extends ConsumerWidget {
     required this.note,
     required this.onOpen,
     this.isCommunity = false,
+    this.photoCount = 0,
   });
 
   final String trackId;
@@ -650,6 +653,8 @@ class _TrackCardV3 extends ConsumerWidget {
 
   /// Scheda senza gestore: niente stato pista, etichetta esplicita.
   final bool isCommunity;
+
+  final int photoCount;
 
   /// Converte una category key in label display-friendly.
   /// Usa l10n per le 4 categorie principali, capitalizza le altre.
@@ -728,6 +733,7 @@ class _TrackCardV3 extends ConsumerWidget {
       imageUrl: imageUrl,
       statusColor: statusColor,
       serviceLabels: serviceLabels,
+      photoCount: photoCount,
     );
 
     // Riga statistiche (stile Strava): stato · presenze · discipline.
@@ -816,21 +822,28 @@ class _TrackMediaPanel extends StatelessWidget {
     required this.imageUrl,
     required this.statusColor,
     required this.serviceLabels,
+    this.photoCount = 0,
   });
 
   final String? imageUrl;
   final Color statusColor;
   final List<String> serviceLabels;
+  final int photoCount;
 
   @override
   Widget build(BuildContext context) {
     final visibleLabels = serviceLabels.take(3).toList();
 
     Widget background = (imageUrl ?? '').trim().isNotEmpty
-        ? AdaptiveImage(
-            source: imageUrl!,
-            fit: BoxFit.cover,
-            fallback: ColoredBox(color: AppColors.surfaceMuted),
+        ? LayoutBuilder(
+            builder: (context, c) => AdaptiveImage(
+              source: imageUrl!,
+              fit: BoxFit.cover,
+              thumbWidth: c.hasBoundedHeight
+                  ? coverWidth(c.maxWidth, c.maxHeight)
+                  : c.maxWidth,
+              fallback: ColoredBox(color: AppColors.surfaceMuted),
+            ),
           )
         : DecoratedBox(
             decoration: BoxDecoration(
@@ -848,6 +861,33 @@ class _TrackMediaPanel extends StatelessWidget {
     Widget panel = Stack(
       children: [
         Positioned.fill(child: background),
+        if (photoCount > 0)
+          Positioned(
+            top: AppSpacing.sm,
+            right: AppSpacing.sm,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(150),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.photo_library_outlined,
+                      size: 14, color: Colors.white),
+                  const SizedBox(width: 4),
+                  Text(
+                    '$photoCount',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         // subtle bottom scrim so chips remain readable
         if (visibleLabels.isNotEmpty)
           Positioned.fill(

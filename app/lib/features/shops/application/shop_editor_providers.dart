@@ -250,13 +250,19 @@ class EditableShopsRepository {
     };
 
     String? existingId = record.id.isNotEmpty ? record.id : null;
-    if (existingId == null || existingId.isEmpty) {
-      final existing = await _client
-          .from('shops')
-          .select('id')
-          .eq('slug', record.slug)
-          .maybeSingle();
-      existingId = existing?['id'] as String?;
+    final existing = await _client
+        .from('shops')
+        .select('id, approval_status')
+        .eq(existingId != null ? 'id' : 'slug', existingId ?? record.slug)
+        .maybeSingle();
+    existingId ??= existing?['id'] as String?;
+    // Un semplice "Salva" non deve rimettere in bozza un negozio già approvato:
+    // succede quando il record non è nella cache locale (es. negozio censito
+    // da admin senza submitted_by) e lo stato ricade sul default 'draft'.
+    if (normalizedStatus == 'draft' &&
+        existing?['approval_status'] == 'approved') {
+      payload['approval_status'] = 'approved';
+      payload['is_public'] = true;
     }
 
     final data = existingId != null && existingId.isNotEmpty

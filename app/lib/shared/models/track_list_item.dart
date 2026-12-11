@@ -1,3 +1,5 @@
+import '../media/image_cdn.dart';
+
 class TrackListItem {
   const TrackListItem({
     required this.id,
@@ -12,6 +14,7 @@ class TrackListItem {
     this.serviceLabels = const [],
     this.imageUrl,
     this.isCommunity = false,
+    this.photoCount = 0,
   });
 
   final String id;
@@ -27,6 +30,9 @@ class TrackListItem {
 
   /// Scheda segnalata dalla community (nessun gestore l'ha rivendicata).
   final bool isCommunity;
+
+  /// Foto nella galleria (track_media(count) nella select).
+  final int photoCount;
 
   /// Chiavi categoria reali da track_category_links → track_categories.key
   /// Es. ['buggy'], ['mini_z'], ['scaler', 'bashing']
@@ -84,7 +90,17 @@ class TrackListItem {
           .length,
       categoryKeys: keys,
       serviceLabels: serviceLabels,
-      imageUrl: map['image_url'] as String?,
+      imageUrl: switch ((map['image_url'] as String?)?.trim()) {
+        final String url when url.isNotEmpty => url,
+        _ => switch (map['first_photo']) {
+            [{'storage_path': final String path}, ...] => mediaPublicUrl(path),
+            _ => null,
+          },
+      },
+      photoCount: switch (map['track_media']) {
+        [{'count': final num n}, ...] => n.toInt(),
+        _ => 0,
+      },
     );
   }
 }

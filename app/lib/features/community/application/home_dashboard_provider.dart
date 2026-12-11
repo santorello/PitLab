@@ -9,6 +9,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../location/application/user_location_context_provider.dart';
 import '../../tracks/application/tracks_providers.dart';
 import 'package:pitlap_app/app/l10n/tr.dart';
+import '../../../shared/media/image_cdn.dart';
 
 class HomeTrackWeather {
   const HomeTrackWeather({
@@ -132,6 +133,7 @@ class HomeTrendingTrack {
     required this.followersCount,
     required this.updates14d,
     required this.trendScore,
+    this.imageUrl,
   });
 
   final String id;
@@ -146,6 +148,9 @@ class HomeTrendingTrack {
   final int updates14d;
   final int trendScore;
 
+  /// Copertina, oppure la prima foto della galleria se manca.
+  final String? imageUrl;
+
   factory HomeTrendingTrack.fromMap(Map<String, dynamic> map) {
     return HomeTrendingTrack(
       id: map['id'] as String? ?? '',
@@ -159,6 +164,11 @@ class HomeTrendingTrack {
       followersCount: (map['followers_count'] as num?)?.toInt() ?? 0,
       updates14d: (map['updates_14d'] as num?)?.toInt() ?? 0,
       trendScore: (map['trend_score'] as num?)?.toInt() ?? 0,
+      imageUrl: (map['image_url'] as String?) ??
+          switch (map['gallery_path']) {
+            final String path => mediaPublicUrl(path),
+            _ => null,
+          },
     );
   }
 }

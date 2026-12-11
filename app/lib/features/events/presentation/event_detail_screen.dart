@@ -15,6 +15,7 @@ import '../../profile/application/profile_hub_providers.dart';
 import '../application/public_events_provider.dart';
 import '../../auth/application/auth_providers.dart';
 import 'event_edit_dialog.dart';
+import 'event_rsvp_card.dart';
 import 'package:pitlap_app/app/l10n/tr.dart';
 
 class EventDetailScreen extends ConsumerWidget {
@@ -187,6 +188,8 @@ class EventDetailScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
+          // Iscrizioni: solo per gli eventi di pista con rsvp_enabled.
+          EventRsvpCard(eventId: eventId),
           if (event.imageUrls.isNotEmpty) ...[
             Card(
               child: Padding(

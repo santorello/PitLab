@@ -3,5 +3,6 @@
   "SUPABASE_PUBLISHABLE_KEY": "your-prod-anon-or-publishable-key",
   "MAPTILER_API_KEY": "",
   "SENTRY_DSN": "",
-  "DONATION_URL": "https://paypal.me/tuo-handle"
+  "DONATION_URL": "https://paypal.me/tuo-handle",
+  "IMAGE_CDN": "https://pitlap.app"
 }

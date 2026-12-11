@@ -24,7 +24,7 @@
 - [x] `flutter test` — 13 test verdi (2026-09-12)
 - [ ] Verificare che i chiamanti di `upsertUserConsent` passino la costante `legalDocumentVersion` e **non** una stringa letterale `'2026-04-03-draft'` (grep sul progetto). Se passano un letterale, sostituirlo con la costante.
 - [ ] Compilare i fix "round 3" mai compile-checked: geocoding Open-Meteo fallback, mappe OSM fallback, saldo PitCoin reattivo (D13), restyle card meteo
-- [ ] Allineare `pubspec.yaml` se si rilascia come 0.3.1 (oggi `0.3.0+30`)
+- [x] Allineare `pubspec.yaml` (0.4.0+31 dal 2026-11-27)
 
 ## B. Donazione e feedback (fatto oggi, resta la configurazione)
 
@@ -109,7 +109,7 @@
 - [ ] Test E2E completo con profilo **shop_owner**
 - [ ] Test E2E completo con profilo **track_organizer**
 - [ ] Rimuovere il commento `[QA-TEST]` sull'evento seed di dev
-- [ ] Chiudere QA-04 (share evento locale con id `created-<micros>` genera link rotto)
+- [x] Chiudere QA-04 (share evento locale con id `created-<micros>` genera link rotto)
 - [ ] Aggiornare `VERSION.md` e taggare la release
 
 ---

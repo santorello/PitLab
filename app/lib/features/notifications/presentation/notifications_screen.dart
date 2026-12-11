@@ -111,6 +111,12 @@ class _NotificationList extends ConsumerWidget {
   }
 
   String? _resolveRoute(NotificationItem item) {
+    // Notifiche per i gestori: arrivi -> Gestione, iscrizioni -> evento.
+    if (item.kind == 'arrival_announced') return '/manager?track=${item.entityId}';
+    if (item.kind == 'event_rsvp') {
+      final eventId = item.payload['event_id'] as String?;
+      if (eventId != null) return '/event/$eventId';
+    }
     switch (item.entityType) {
       case 'user_build':
         final buildId = item.payload['build_id'] as String?;
@@ -258,6 +264,8 @@ class _NotificationTile extends StatelessWidget {
         'approval_requested' => Icons.pending_outlined,
         'approval_decided' => Icons.check_circle_outline,
         'ownership_assigned' => Icons.handshake_outlined,
+        'arrival_announced' => Icons.directions_car_filled_outlined,
+        'event_rsvp' => Icons.how_to_reg_outlined,
         _ => Icons.notifications_outlined,
       };
 

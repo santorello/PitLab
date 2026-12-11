@@ -160,6 +160,8 @@ class MediaUploadService {
         fileOptions: const FileOptions(
           contentType: mimeType,
           upsert: false,
+          // Nomi con timestamp = file immutabili: cache di un anno.
+          cacheControl: '31536000',
         ),
       );
     } on StorageException catch (e) {

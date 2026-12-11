@@ -220,10 +220,18 @@ Questo indica che:
 **Soglia di fallimento:**
 Se dopo 4 settimane nessuna pista ha piu' di 1 check-in in un singolo giorno, il prodotto non sta generando valore operativo e serve una revisione del flusso principale.
 
+## Da fare (bug aperti)
+
+- [ ] **Editor negozio rimette in bozza un negozio approvato** (trovato 2026-11-27 su Vorexon RC, ripristinato a mano su prod). Causa: lo stato arriva dalla cache dei negozi "miei/gestiti"; i negozi censiti da admin (`submitted_by` null, nessun gestore) non ci sono -> default `'draft'` -> "Salva" scrive `draft` + `is_public=false`. Fix gia' scritto (non committato, non compilato) in `shops/application/shop_editor_providers.dart` `save()`: se il record su DB e' `approved` e il salvataggio e' un semplice "Salva", resta approvato. Da fare: `flutter analyze` + prova in locale, commit, deploy (+ IndexNow). Finche' non e' online: NON salvare negozi censiti dall'editor.
+- [x] Editor pista verificato (2026-11-27): non ha il difetto, `updateManagedTrackDetails` non tocca `approval_status`.
+- [ ] Fix 2026-11-27 da compilare e mettere online insieme: link cliccabili in "Note dal negozio" (`shared/widgets/linkified_text.dart`), etichetta "Negozio online" se tra i servizi c'e' `Solo online`, versione 0.4.0.
+- [ ] Valutare di assegnare un gestore/proprietario ai negozi censiti, cosi' compaiono in Gestione.
+
 ## Backlog post-MVP
 
+- [ ] **Notifiche push sul telefono** (deciso 2026-11-30: rimandate a quando ci saranno piu' utenti). Web Push per pitlap.app + FCM per Android, con token per dispositivo e preferenze. Da agganciare agli stessi eventi gia' notificati in-app (arrivi, iscrizioni, commenti, stato pista).
 - notifiche push piu' ricche
-- notifiche operative per gestori pista e creator evento, con centro notifiche in-app e preferenze per ruolo
+- notifiche operative per gestori pista e creator evento, con centro notifiche in-app e preferenze per ruolo (2026-11-30: fatte in-app arrivi + iscrizioni eventi ai gestori, email serale; restano i creator di eventi community)
 - follow profili pubblici e notifiche opt-in su nuove attivita' pubbliche
 - `Crea gruppo`: gruppi utenti con membership consensuale e inviti evento di gruppo
 - commenti utenti su piste, negozi, eventi e spot con moderazione, segnalazioni e anti-spam

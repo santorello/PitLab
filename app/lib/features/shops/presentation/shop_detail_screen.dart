@@ -14,6 +14,7 @@ import '../../../shared/widgets/adaptive_image.dart';
 import '../../../shared/widgets/community_claim_strip.dart';
 import '../../../shared/widgets/dialog_controller_scope.dart';
 import '../../../shared/widgets/external_links_section.dart';
+import '../../../shared/widgets/linkified_text.dart';
 import '../../comments/presentation/comments_section.dart';
 import '../../garage/presentation/builds_seen_here.dart';
 import '../application/public_shops_provider.dart';
@@ -151,7 +152,7 @@ class _ShopDetailBody extends ConsumerWidget {
           _DetailSection(
             title: tr('Note dal negozio'),
             icon: Icons.info_outline,
-            child: Text(
+            child: LinkifiedText(
               shop.notes,
               style: Theme.of(context).textTheme.bodyLarge
                   ?.copyWith(color: AppColors.steel, height: 1.6),
@@ -262,7 +263,11 @@ class _ShopHero extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _TypeBadge(label: l10n.shopTypeBadge),
+                          _TypeBadge(
+                            label: shop.serviceLabels.contains('Solo online')
+                                ? tr('Negozio online')
+                                : l10n.shopTypeBadge,
+                          ),
                           if (shop.city.isNotEmpty)
                             _LocationBadge(city: shop.city),
                         ],

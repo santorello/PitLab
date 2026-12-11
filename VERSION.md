@@ -3,9 +3,9 @@
 ## Versione corrente
 
 - `project_name`: PitLap
-- `current_version`: 0.3.0
-- `status`: pre-alpha
-- `release_date`: 2026-06-10
+- `current_version`: 0.4.0
+- `status`: beta (web pubblica)
+- `release_date`: 2026-11-27
 
 ## Regola operativa
 
@@ -31,6 +31,24 @@ Linee guida:
 - `patch`: correzioni, piccoli miglioramenti o allineamenti
 
 ## Changelog
+
+### 0.4.0 - 2026-11-27
+
+Stato:
+
+- beta web pubblica su https://pitlap.app (online dal 2026-09-15); Android non ancora pubblicato
+
+Contenuto (riepilogo giugno-novembre, dettaglio nel log git):
+
+- **Go-live web**: Cloudflare Pages, logo/icone PWA, URL senza `#`, legali v1.2, feedback + pulsante donazione, allineamento prod (grant, keepalive), backup settimanale cifrato
+- **SEO**: pagine statiche per piste/negozi/spot/eventi IT+EN, hub per zona e categoria, sitemap, `llms.txt`, IndexNow (`tools/build_seo_pages.py`)
+- **Navigazione**: Home, Esplora (mappa unica con filtri), Build, Eventi; layout mobile "Ottimizzato"
+- **Luoghi**: piste e negozi segnalati dalla community con rivendica del titolare, controllo duplicati, spot a scelte guidate, geocoding OSM, meteo pista, galleria foto pista per i gestori
+- **Build**: pagina build con galleria, like e commenti, Build della settimana, "Build viste qui" sulle schede
+- **Admin**: control room a schede (panoramica, contenuti, persone, impostazioni), moderazione, "Da fare ora"
+- **Sicurezza**: limiti di frequenza lato DB, guard ruolo profili, igiene funzioni esposte, header anti-iframe e HSTS
+- **Censimento**: ~106 piste e ~187 negozi (IT + estero) con copertine dai siti ufficiali
+- **Fix 2026-11-27**: "Salva" nell'editor negozio non rimette più in bozza un negozio già approvato; link cliccabili in "Note dal negozio"; etichetta "Negozio online" per i negozi con servizio `Solo online`
 
 ### 0.3.0 - 2026-06-10
 

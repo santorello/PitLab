@@ -13,10 +13,14 @@ import '../../../shared/models/track_list_item.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../shops/application/shop_editor_providers.dart';
 import '../../tracks/application/tracks_providers.dart';
+import 'manager_participants_card.dart';
 import 'package:pitlap_app/app/l10n/tr.dart';
 
 class ManagerScreen extends ConsumerStatefulWidget {
-  const ManagerScreen({super.key});
+  const ManagerScreen({this.initialTrackId, super.key});
+
+  /// Pista da aprire subito (es. dal tocco su una notifica di arrivi).
+  final String? initialTrackId;
 
   @override
   ConsumerState<ManagerScreen> createState() => _ManagerScreenState();
@@ -63,12 +67,58 @@ class _ManagerScreenState extends ConsumerState<ManagerScreen> {
     final currentUser = ref.watch(currentUserProvider);
     final isAdmin = ref.watch(isAdminProvider);
     final canManageShops = ref.watch(canManageShopsProvider);
+    // Negoziante puro (niente piste): Gestione parla solo di negozi.
+    final shopOnly = canManageShops && !ref.watch(canManageTracksProvider);
 
     return ContentScaffold(
-      title: l10n.managerScreenTitle,
-      description: l10n.managerDescription,
+      title: shopOnly ? tr('Gestione negozio') : l10n.managerScreenTitle,
+      description: shopOnly
+          ? tr('Aggiorna la scheda del tuo negozio: descrizione, orari, contatti e foto.')
+          : l10n.managerDescription,
       child: managedTracksAsync.when(
         data: (managedTracks) {
+          if (shopOnly && managedTracks.isEmpty) {
+            return ListView(
+              children: [
+                Card(
+                  child: Padding(
+                    padding: AppSpacing.card(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          myShopDrafts.isEmpty
+                              ? tr('Nessun negozio ancora')
+                              : tr('I tuoi negozi in gestione'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          myShopDrafts.isEmpty
+                              ? tr('Crea la scheda del tuo negozio: dopo l\'approvazione sarà visibile a tutti su PitLap.')
+                              : tr('Negozi in approvazione e schede già pubblicate dal tuo account.'),
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: AppColors.steel),
+                        ),
+                        const SizedBox(height: 16),
+                        ...myShopDrafts.map(
+                          (draft) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _ManagedShopDraftCard(draft: draft),
+                          ),
+                        ),
+                        FilledButton.icon(
+                          onPressed: () => context.go('/shops/new'),
+                          icon: const Icon(Icons.storefront_outlined),
+                          label: Text(tr('Crea negozio')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
           if (managedTracks.isEmpty) {
             return ListView(
               children: [
@@ -416,9 +466,13 @@ class _ManagerScreenState extends ConsumerState<ManagerScreen> {
               if (!mounted) {
                 return;
               }
+              final initial = managedTracks.firstWhere(
+                (track) => track.id == widget.initialTrackId,
+                orElse: () => managedTracks.first,
+              );
               setState(() {
-                _selectedTrackId = managedTracks.first.id;
-                _applyTrackDefaults(managedTracks.first);
+                _selectedTrackId = initial.id;
+                _applyTrackDefaults(initial);
               });
             });
           }
@@ -676,6 +730,11 @@ class _ManagerScreenState extends ConsumerState<ManagerScreen> {
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 18),
+              ManagerParticipantsCard(
+                trackId: primaryTrack.id,
+                trackName: primaryTrack.name,
               ),
               const SizedBox(height: 18),
               Card(

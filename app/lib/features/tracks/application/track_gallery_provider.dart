@@ -26,8 +26,10 @@ final trackGalleryProvider =
       .select('id, storage_path')
       .eq('track_id', trackId)
       .eq('media_type', 'gallery')
-      .order('sort_order')
-      .order('created_at');
+      // ascending esplicito: in postgrest-dart il default e' DISCENDENTE, e la
+      // galleria usciva al contrario (e il riordino del gestore si invertiva).
+      .order('sort_order', ascending: true)
+      .order('created_at', ascending: true);
   final bucket = client.storage.from('media');
   return [
     for (final row in rows)

@@ -18,7 +18,6 @@ import '../../tracks/application/tracks_providers.dart';
 import '../application/admin_providers.dart';
 import 'admin_control_room.dart';
 import '../../auth/application/auth_providers.dart';
-import '../../shops/application/shop_editor_providers.dart';
 import 'package:pitlap_app/app/l10n/tr.dart';
 import '../../events/presentation/event_edit_dialog.dart';
 
@@ -702,14 +701,16 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         return;
       }
     } else if (item.id.startsWith('shop-')) {
-      final identifier = item.id.replaceFirst('shop-', '');
+      final shopId = item.id.replaceFirst('shop-', '');
+      // Prima passava da editableShopDraftsProvider, che conosce solo le bozze
+      // locali dell'admin: per i negozi di altri utenti usciva senza fare nulla.
+      final repository = ref.read(adminRepositoryProvider);
+      if (repository == null) {
+        _showSnackBar(tr('Connessione al server non disponibile.'));
+        return;
+      }
       try {
-        await ref
-            .read(editableShopDraftsProvider.notifier)
-            .updateApprovalStatus(
-              identifier: identifier,
-              approvalStatus: nextStatus,
-            );
+        await repository.updateShopApproval(shopId, nextStatus);
         ref.invalidate(adminApprovalQueueProvider);
         ref.invalidate(adminDashboardProvider);
         ref.invalidate(adminAllShopsProvider);

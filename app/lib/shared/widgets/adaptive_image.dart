@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pitlap_app/app/bootstrap/error_reporting.dart';
 import 'package:flutter/material.dart';
 
+import '../media/image_cdn.dart';
 import '../utils/local_image_data_url.dart';
 
 class AdaptiveImage extends StatelessWidget {
@@ -13,6 +15,7 @@ class AdaptiveImage extends StatelessWidget {
     required this.fallback,
     this.width,
     this.height,
+    this.thumbWidth,
     super.key,
   });
 
@@ -21,6 +24,11 @@ class AdaptiveImage extends StatelessWidget {
   final Widget fallback;
   final double? width;
   final double? height;
+
+  /// Larghezza mostrata (px logici). Se indicata, le foto del nostro storage
+  /// arrivano gia' ridimensionate da Cloudflare e si decodificano a quella
+  /// misura: miniature leggere invece del file da 1600 px.
+  final double? thumbWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +53,12 @@ class AdaptiveImage extends StatelessWidget {
       );
     }
 
+    final w = thumbWidth;
+    final physical = (w == null || !w.isFinite || w <= 0)
+        ? null
+        : w * MediaQuery.devicePixelRatioOf(context);
     return Image.network(
-      resolved,
+      physical == null ? resolved : thumbUrl(resolved, physical),
       width: width,
       height: height,
       fit: fit,
@@ -55,7 +67,7 @@ class AdaptiveImage extends StatelessWidget {
       // resta grigia. Con fallback Flutter ripiega su un tag <img>, che i
       // browser mostrano senza CORS. Su mobile non cambia nulla.
       webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-      cacheWidth: 1200,
+      cacheWidth: physical == null ? 1200 : math.min(physical.ceil(), 1200),
       filterQuality: FilterQuality.medium,
       errorBuilder: (context, error, stackTrace) => fallback,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {

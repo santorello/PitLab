@@ -184,6 +184,15 @@ def clip(s: str, n: int = 158) -> str:
     return s[: n - 3].rsplit(" ", 1)[0].rstrip(",.;:-") + "..."
 
 
+_COUNTRY_CODE = {slugify(n): c for c, names in COUNTRIES.items() for n in (c, *names)}
+
+
+def country_code(raw) -> str:
+    """'IT', 'it', 'Italy', 'ITALIA' -> 'IT' (l'editor gestori salva il nome libero, default 'Italy')."""
+    s = (raw or "").strip() or "IT"
+    return _COUNTRY_CODE.get(slugify(s), s.upper())
+
+
 def country_name(code: str, lang: str) -> str:
     c = (code or "").upper()
     return COUNTRIES.get(c, (c, c))[0 if lang == "it" else 1]
@@ -271,7 +280,7 @@ def build_entities(raw: dict) -> tuple[list[dict], list[dict]]:
                       key=lambda c: c.get("sort_order") or 0)
         places.append(dict(kind="track", slug=r["slug"], name=r["name"], sd=r.get("short_description"),
                            desc=r.get("description"), address=r.get("address"), city=r.get("city"),
-                           country=(r.get("country") or "IT").upper(), lat=r.get("latitude"), lon=r.get("longitude"),
+                           country=country_code(r.get("country")), lat=r.get("latitude"), lon=r.get("longitude"),
                            image=r.get("image_url"), phone=r.get("phone"), web=r.get("website_url"),
                            hours=r.get("hours"), org=r.get("organization_name"), updated=r.get("updated_at"),
                            cats_it=[c["label_it"] for c in cats], cats_en=[c["label_en"] for c in cats],
@@ -279,7 +288,7 @@ def build_entities(raw: dict) -> tuple[list[dict], list[dict]]:
     for r in raw["shops"]:
         places.append(dict(kind="shop", slug=r["slug"], name=r["name"], sd=r.get("short_description") or r.get("subtitle"),
                            desc=r.get("description"), address=r.get("address"), city=r.get("city"),
-                           country=(r.get("country") or "IT").upper(), lat=r.get("latitude"), lon=r.get("longitude"),
+                           country=country_code(r.get("country")), lat=r.get("latitude"), lon=r.get("longitude"),
                            image=r.get("image_url"), phone=r.get("phone"), web=r.get("website_url"),
                            hours=r.get("hours"), services=[s for s in r.get("service_labels") or [] if s],
                            updated=r.get("updated_at")))
@@ -307,6 +316,12 @@ def build_entities(raw: dict) -> tuple[list[dict], list[dict]]:
                     d, q = min(near, key=lambda x: x[0])
                     if d < 50:
                         p["region"] = q["region"]
+            # Ultima spiaggia: sigla in coda alla citta' ("Lagosanto Fe"), come la scrivono i gestori.
+            # ponytail: "San Benedetto Po" senza (MN) e senza coordinate finirebbe a Prato; meglio una colonna provincia.
+            m = re.fullmatch(r"(.+?)\s+([A-Za-z]{2})", (p["city"] or "").strip())
+            if not p["region"] and m and m[2].upper() in PROV_TO_REGION:
+                p["city"], p["prov"] = m[1], m[2].upper()
+                p["region"] = PROV_TO_REGION[p["prov"]]
 
     events: list[dict] = []
     for r in raw["events"]:
@@ -314,7 +329,7 @@ def build_entities(raw: dict) -> tuple[list[dict], list[dict]]:
         events.append(dict(kind="event", id=r["id"], name=r["title"], desc=r.get("description"),
                            start=r.get("start_at"), end=r.get("end_at"), updated=r.get("updated_at"),
                            venue=t.get("name"), address=t.get("address"), city=t.get("city"),
-                           country=(t.get("country") or "IT").upper(), lat=t.get("latitude"), lon=t.get("longitude"),
+                           country=country_code(t.get("country")), lat=t.get("latitude"), lon=t.get("longitude"),
                            image=None, track_slug=t.get("slug")))
     for r in raw["cevents"]:
         imgs = [u for u in r.get("image_urls") or [] if u]
@@ -994,6 +1009,10 @@ def main() -> None:
     raw = {k: raw.get(k) or [] for k in ("tracks", "shops", "spots", "events", "cevents")}
     places, events = build_entities(raw)
     hubs = group_hubs(places, events)
+    for lang in ("it", "en"):  # due hub sullo stesso URL = una pagina sovrascrive l'altra in silenzio
+        urls = [hub_url(k, lang) for k in hubs]
+        if len(set(urls)) < len(urls):
+            sys.exit(f"ERRORE: hub con lo stesso URL ({lang}): " + ", ".join(sorted({u for u in urls if urls.count(u) > 1})))
     CAT_GROUPS.update(cat_groups(places))
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)

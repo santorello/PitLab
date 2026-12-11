@@ -15,6 +15,7 @@ import '../../../features/shops/application/public_shops_provider.dart';
 import '../../../features/spots/application/spots_providers.dart';
 import '../../../features/tracks/application/tracks_providers.dart';
 import '../../../shared/utils/share_entity.dart';
+import '../../../shared/media/image_cdn.dart';
 import '../../../shared/widgets/adaptive_image.dart';
 import '../../../shared/widgets/pitlap_logo.dart';
 import '../../../shared/widgets/weather_visuals.dart';
@@ -1196,7 +1197,7 @@ class _FeaturedTrackCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.xl),
           child: Container(
             height: 250,
-            padding: const EdgeInsets.all(18),
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.xl),
               gradient: const LinearGradient(
@@ -1205,44 +1206,73 @@ class _FeaturedTrackCard extends StatelessWidget {
                 colors: [Color(0xFF1B1F2A), Color(0xFF0F172A)],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Row(
-                  children: [
-                    _DarkPill(label: _statusLabel(track.status)),
-                    const Spacer(),
-                    _DarkPill(label: 'Trend ${track.trendScore}'),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  track.name,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                // Foto della pista (copertina o prima della galleria) sotto
+                // al testo; senza foto resta il gradiente scuro.
+                if (track.imageUrl != null) ...[
+                  LayoutBuilder(
+                    builder: (context, c) => AdaptiveImage(
+                      source: track.imageUrl,
+                      fit: BoxFit.cover,
+                      thumbWidth: coverWidth(c.maxWidth, 250),
+                      fallback: const SizedBox.shrink(),
+                    ),
+                  ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x330F172A), Color(0xE60F172A)],
                       ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  [
-                    if (track.city.isNotEmpty) track.city,
-                    if (track.shortDescription.isNotEmpty) track.shortDescription,
-                  ].join(' - '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white70,
+                    ),
+                  ),
+                ],
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _DarkPill(label: _statusLabel(track.status)),
+                          const Spacer(),
+                          _DarkPill(label: 'Trend ${track.trendScore}'),
+                        ],
                       ),
-                ),
-                const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: () => context.push('/track/${track.slug}'),
-                  icon: const Icon(Icons.arrow_forward, size: 16),
-                  label: Text(tr('Apri scheda')),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.signalOrange,
-                    foregroundColor: Colors.white,
+                      const Spacer(),
+                      Text(
+                        track.name,
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        [
+                          if (track.city.isNotEmpty) track.city,
+                          if (track.shortDescription.isNotEmpty) track.shortDescription,
+                        ].join(' - '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Colors.white70,
+                            ),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: () => context.push('/track/${track.slug}'),
+                        icon: const Icon(Icons.arrow_forward, size: 16),
+                        label: Text(tr('Apri scheda')),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.signalOrange,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1374,56 +1404,88 @@ class _TrendingTrackTile extends StatelessWidget {
 
   final HomeTrendingTrack track;
 
+  static const _width = 210.0;
+  static const _height = 160.0;
+
   @override
   Widget build(BuildContext context) {
+    // Con la foto: testo bianco su sfumatura scura; senza, la card chiara.
+    final hasImage = track.imageUrl != null;
+    final fg = hasImage ? Colors.white : AppColors.graphite;
+    final sub = hasImage ? Colors.white70 : AppColors.steel;
     return InkWell(
       onTap: () => context.push('/track/${track.slug}'),
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Container(
-        width: 210,
-        padding: const EdgeInsets.all(14),
+        width: _width,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: AppColors.panel,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.borderSubtle),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.flag_outlined,
-                  color: _statusColor(track.status),
+            if (hasImage) ...[
+              AdaptiveImage(
+                source: track.imageUrl,
+                fit: BoxFit.cover,
+                thumbWidth: coverWidth(_width, _height),
+                fallback: const ColoredBox(color: AppColors.graphite),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x1A0F172A), Color(0xD90F172A)],
+                  ),
                 ),
-                const Spacer(),
-                Text(
-                  '${track.trendScore}',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.graphite,
-                        fontWeight: FontWeight.w800,
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.flag_outlined,
+                        color: _statusColor(track.status),
                       ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              track.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.graphite,
-                    fontWeight: FontWeight.w800,
+                      const Spacer(),
+                      Text(
+                        '${track.trendScore}',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: fg,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ],
                   ),
-            ),
-            const Spacer(),
-            Text(
-              trf('{0} - {1} oggi - {2} eventi', [track.city, track.arrivalsToday, track.events30d]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.steel,
+                  const Spacer(),
+                  Text(
+                    track.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w800,
+                        ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    trf('{0} - {1} oggi - {2} eventi', [track.city, track.arrivalsToday, track.events30d]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: sub,
+                        ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -1599,14 +1661,24 @@ class _ActivityCard extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  AdaptiveImage(
-                    source: imageSource,
-                    fit: BoxFit.cover,
-                    fallback: _ActivityHeroFallback(
-                      item: item,
-                      accent: accent,
+                  if (item.imagePaths.isNotEmpty)
+                    _ActivityPhotoStrip(
+                      paths: item.imagePaths,
+                      total: item.photoCount,
+                      height: 142,
+                    )
+                  else
+                    LayoutBuilder(
+                      builder: (context, c) => AdaptiveImage(
+                        source: imageSource,
+                        fit: BoxFit.cover,
+                        thumbWidth: coverWidth(c.maxWidth, 142),
+                        fallback: _ActivityHeroFallback(
+                          item: item,
+                          accent: accent,
+                        ),
+                      ),
                     ),
-                  ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -1755,6 +1827,62 @@ class _ActivityCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Striscia di miniature per l'evento "nuove foto": al massimo 4, l'ultima
+/// con "+N" se ce ne sono altre. Miniature da Cloudflare, non i file interi.
+class _ActivityPhotoStrip extends StatelessWidget {
+  const _ActivityPhotoStrip({
+    required this.paths,
+    required this.total,
+    required this.height,
+  });
+
+  final List<String> paths;
+  final int total;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final extra = total - paths.length;
+    return LayoutBuilder(builder: (context, c) {
+      const gap = 2.0;
+      final tileW = (c.maxWidth - gap * (paths.length - 1)) / paths.length;
+      return Row(
+        children: [
+          for (var i = 0; i < paths.length; i++) ...[
+            if (i > 0) const SizedBox(width: gap),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AdaptiveImage(
+                    source: mediaPublicUrl(paths[i]),
+                    fit: BoxFit.cover,
+                    thumbWidth: coverWidth(tileW, height),
+                    fallback: const ColoredBox(color: AppColors.surfaceMuted),
+                  ),
+                  if (extra > 0 && i == paths.length - 1)
+                    ColoredBox(
+                      color: const Color(0x990F172A),
+                      child: Center(
+                        child: Text(
+                          '+$extra',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    });
   }
 }
 
@@ -2275,6 +2403,7 @@ Color _eventColor(String eventType) {
     'track_event' => AppColors.signalOrange,
     'new_spot' => AppColors.openGreen,
     'track_status' => AppColors.wetBlue,
+    'track_photos' => AppColors.signalOrange,
     _ => AppColors.steel,
   };
 }
@@ -2285,7 +2414,7 @@ String _eventLabel(String eventType) {
     'community_event' => 'community',
     'track_event' => 'evento',
     'new_spot' => 'spot',
-    'track_status' => tr('pista'),
+    'track_status' || 'track_photos' => tr('pista'),
     _ => 'update',
   };
 }
@@ -2296,6 +2425,7 @@ String _eventHeroLabel(String eventType) {
     'track_event' => tr('evento pista'),
     'community_event' => tr('evento community'),
     'new_spot' => tr('nuovo spot'),
+    'track_photos' => tr('nuove foto'),
     _ => tr('novità'),
   };
 }
@@ -2304,6 +2434,7 @@ String _primaryActivityAction(String eventType) {
   return switch (eventType) {
     'track_event' || 'community_event' => tr('Partecipa'),
     'track_status' => tr('Apri pista'),
+    'track_photos' => tr('Guarda le foto'),
     'new_spot' => tr('Apri spot'),
     _ => tr('Apri'),
   };
@@ -2380,7 +2511,7 @@ void _openActivity(BuildContext context, ActivityFeedItem item) {
 /// Restituisce null per tipi senza commenti.
 String? _feedItemEntityType(ActivityFeedItem item) {
   return switch (item.eventType) {
-    'track_status' || 'track_event' => 'track',
+    'track_status' || 'track_event' || 'track_photos' => 'track',
     'community_event' => 'event',
     'new_spot' => 'spot',
     _ => null,

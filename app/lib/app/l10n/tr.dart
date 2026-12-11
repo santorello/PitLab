@@ -23,6 +23,7 @@ String trf(String it, List<Object?> args) {
 // arrivano gia' scritti in italiano: qui li riconosciamo e li traduciamo.
 const Map<String, String> _dbExact = {
   '🟢 Pista aperta': '🟢 Track open',
+  '📷 Nuove foto della pista': '📷 New track photos',
   '🔵 Pista bagnata': '🔵 Track wet',
   '🔴 Pista chiusa': '🔴 Track closed',
   '🟡 Pista limitata': '🟡 Track limited',
